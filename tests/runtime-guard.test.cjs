@@ -30,3 +30,22 @@ test('guard is installed in page and packaged headless service and the default p
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),build=fs.readFileSync(path.join(root,'build.sh'),'utf8');
  assert.match(html,/id="poolShell" hidden inert/);assert.match(html,/PoolRuntimeGuard.install\(\)/);assert.match(build,/cat runtime-guard.js/);assert.match(html,/pp_host_notice_v1/);assert.match(harness().c.PoolRuntimeGuard.notice,/24\/7/);
 });
+
+test('a draft probe is local to its refresh: wallet lock, other transactions, signatures and posting remain gated', () => {
+ const h = harness(), guard = h.c.PoolRuntimeGuard;
+ let active = true;
+ const run = guard.refreshCommands('pprefsvc_1_1', () => active);
+ const exec = (runner, q) => { let reply; runner(q, r => { reply = r; }); return reply.status; };
+ const draft = 'txncreate id:pprefsvc_1_1', other = 'txncreate id:pprefsvc_2_2';
+ assert.equal(exec(run, draft), true);
+ const readOnly = {status:true, response:{writemode:false, dblocked:false}};
+ const locked = {status:true, response:{writemode:true, dblocked:true}};
+ const ready = {status:true, response:{writemode:true, dblocked:false}};
+ for (const denied of [readOnly, locked]) {
+   h.mode(denied); assert.equal(exec(run, draft), false); h.mode(ready); assert.equal(exec(run, draft), true);
+ }
+ h.probe({status:true, response:{publickey:CLASSIC}});
+ for (const cmd of [other, 'txnsign id:pprefsvc_1_1 publickey:auto', 'txnpost id:pprefsvc_1_1']) assert.equal(exec(run, cmd), false);
+ assert.equal(exec(h.c.MDS.cmd, draft), false);
+ active = false; assert.equal(exec(run, draft), false);
+});

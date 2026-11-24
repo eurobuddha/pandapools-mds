@@ -1,3 +1,9 @@
+## 0.6.55
+
+- Background upkeep refreshes one confirmed own pool per sweep and funds its beacon with the smallest available sufficient MINIMA coin. Both reserves return to their existing pool.
+- A refresh reads the covenant registration before writing. Draft assembly shares one public key-mode probe for its transaction. Permission and wallet lock are checked on every write, with fresh key-mode checks for signing and posting.
+- Headless MDS starts through its native Java bridge and gives one notice per held pool, including when its reserves are outside the local view.
+
 ## 0.6.54
 
 - The claims sweep releases a claim (never posted) only after TWO CONSECUTIVE "unspent + not in mempool" reads at least one block apart (plus the 10-minute floor): the miner drops a coin from its mining list a moment before the txn reaches the mempool, and a node restart empties the local mempool, so one read could free an input of a transaction that was in fact broadcast. An absent or unreadable read breaks the streak. The pass reads the chain tip itself (`block`).
