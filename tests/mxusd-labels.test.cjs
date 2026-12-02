@@ -35,3 +35,18 @@ test('the page maps stored "USDT" feed rows, keeps MxUSD casing in upper-cased l
   assert.match(css, /\.keepcase \{ text-transform: none; \}/);
   assert.ok(!/"[^"\n]*\bUSDT\b[^"\n]*"/.test(html.replace(/\/\/[^\n]*/g, '').replace(/MKT_[A-Z_]+|USDT_TOKENID|MINIMAUSDT|mexc[^"]*|\/\^\(mx\)\?usdt\$\/i/g, '')), 'no quoted on-screen text names the dollar token USDT');
 });
+
+test('0.6.58: the pool calculator keeps MxUSD\'s casing in its upper-cased field labels', () => {
+  const src = fs.readFileSync(path.join(base, 'calc.js'), 'utf8');
+  assert.match(src, /function keepCase\(el, text\)/);
+  assert.match(src, /sp\.className = "field__label"; sp\.setAttribute\("data-pc-label", key\); keepCase\(sp, label\);/);
+  assert.match(src, /querySelectorAll\("\.field__label\[data-pc-label\]"\)\.forEach\(function \(e\) \{ keepCase\(e, e\.textContent\); \}\)/);
+  // run keepCase on a tiny DOM stand-in
+  const made = [];
+  const doc = { createElement: () => { const n = { style: {}, textContent: '', kids: [] }; made.push(n); return n; }, createTextNode: (t) => ({ text: t }) };
+  const m = src.match(/function keepCase\(el, text\) \{[\s\S]*?\n        \}\n/);
+  const keepCase = new Function('document', m[0] + '; return keepCase;')(doc);
+  const el = { textContent: 'x', kids: [], appendChild(n) { this.kids.push(n); } };
+  keepCase(el, 'MxUSD you add');
+  assert.equal(el.kids[0].textContent, 'MxUSD'); assert.equal(el.kids[0].style.textTransform, 'none'); assert.equal(el.kids[1].text, ' you add');
+});
