@@ -9,8 +9,11 @@ test('PP.shorten and PP.tokenLabel return the whole identifier', () => {
   for (const f of ['decimal.js', 'covenant.js', 'curve.js']) vm.runInContext(fs.readFileSync(path.join(base, f), 'utf8'), c, { filename: f });
   const PP = vm.runInContext('PP', c);
   assert.equal(PP.shorten(ID), ID);
-  assert.equal(PP.tokenLabel({ tok: ID }), ID);
-  assert.equal(PP.tokenLabel({ tok: ID, tokName: 'MxUSD' }), 'MxUSD');
+  const OTHER = '0x' + 'AB'.repeat(32);   // an unnamed token that is not MxUSD
+  assert.equal(PP.tokenLabel({ tok: OTHER }), OTHER);
+  // 0.6.56: the Minima dollar token is MxUSD by its id, whatever its stored name says
+  assert.equal(PP.tokenLabel({ tok: ID }), 'MxUSD');
+  assert.equal(PP.tokenLabel({ tok: ID, tokName: 'USDT' }), 'MxUSD');
 });
 
 test('no engine or page source concatenates an ellipsis onto a cut identifier', () => {

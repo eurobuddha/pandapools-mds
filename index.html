@@ -142,7 +142,7 @@
 <script src="combined-backup.js"></script>
 <script src="full-backup.js"></script>
 <script>
-var PANDAPOOLS_VERSION = "0.6.55";
+var PANDAPOOLS_VERSION = "0.6.56";
 
 var App = (function () {
     var D = Decimal;
@@ -789,7 +789,7 @@ var App = (function () {
                 if (!isMarketFed(tid)) return;   // ONLY market-fed pairs (mxUSDT) — no mispriceable pools
                 toks.push({ tokenid: tid, name: PP.tokenName(t.token, tid), decimals: PP.tokenDecimals(t.token), avail: sendable });
             });
-            if (!toks.length) { openInfo("Get mxUSDT first", "PandaPools creates MINIMA / USDT pools — the pair with a live market price, so a pool always opens at the true rate. Your wallet holds no mxUSDT; receive some first, then create a pool."); return; }
+            if (!toks.length) { openInfo("Get MxUSD first", "PandaPools creates MINIMA / MxUSD pools — the pair with a live market price, so a pool always opens at the true rate. Your wallet holds no MxUSD; receive some first, then create a pool."); return; }
             if (toks.length === 1) { dispatchCreate(toks[0], minimaAvail); return; }
             var body = document.createElement("div");
             toks.forEach(function (t) {
@@ -832,16 +832,16 @@ var App = (function () {
         var uIn = field(body, t.name + " to provide  (≈ US$)", "e.g. 1.90");
         var info = document.createElement("div"); info.className = "modal__note"; body.appendChild(info);
         function update() {
-            if (!price || price.lte(0)) { info.innerText = "Fetching MINIMA/USDT market price…"; return; }
+            if (!price || price.lte(0)) { info.innerText = "Fetching MINIMA/MxUSD market price…"; return; }
             var cap = minimaAvail.times(price); if (t.avail.lt(cap)) cap = t.avail; cap = cap.toDP(t.decimals, D.ROUND_DOWN);
-            var s = "Price: " + trim8(price) + " USDT/MINIMA (" + source + ")\n";
+            var s = "Price: " + trim8(price) + " MxUSD/MINIMA (" + source + ")\n";
             s += "You have: " + trim(minimaAvail) + " MINIMA · " + trim(t.avail) + " " + t.name + "\n";
             var u = parseDec(uIn.value);
-            if (!u || u.lte(0)) { s += "Enter the USDT amount to provide (max ≈ " + trim(cap) + ")."; }
+            if (!u || u.lte(0)) { s += "Enter the MxUSD amount to provide (max ≈ " + trim(cap) + ")."; }
             else {
                 var minima = u.div(price).toDP(6, D.ROUND_UP);
                 s += "MINIMA required:  " + trim(minima) + "\nTotal pool value:  ≈ US$ " + trim(u.times(2));
-                if (minima.gt(minimaAvail)) s += "\n⚠ Not enough MINIMA — reduce USDT to ≤ " + trim(cap) + ".";
+                if (minima.gt(minimaAvail)) s += "\n⚠ Not enough MINIMA — reduce MxUSD to ≤ " + trim(cap) + ".";
                 if (u.gt(t.avail)) s += "\n⚠ You only have " + trim(t.avail) + " " + t.name + ".";
             }
             info.innerText = s;
@@ -854,7 +854,7 @@ var App = (function () {
             { label: "Create", cls: "btn btn--primary", fn: function () {
                 if (!price || price.lte(0)) { info.innerText = "No price yet — tap ↻ and retry."; return; }
                 var u = parseDec(uIn.value);
-                if (!u || u.lte(0)) { info.innerText = "Enter the USDT amount."; return; }
+                if (!u || u.lte(0)) { info.innerText = "Enter the MxUSD amount."; return; }
                 var minima = u.div(price).toDP(6, D.ROUND_UP);
                 if (minima.gt(minimaAvail) || u.gt(t.avail)) { info.innerText = "Not enough balance for that amount."; return; }
                 close(); confirmCreate(t, minima, u, price, source, false);
@@ -900,7 +900,7 @@ var App = (function () {
     function confirmCreate(t, minima, usdt, price, source, bootstrap) {
         var priceLine = bootstrap
             ? "⚠ No market price available — YOU are setting the opening price."
-            : "Opens at " + trim8(price) + " USDT/MINIMA  (matches " + source + " ✓)";
+            : "Opens at " + trim8(price) + " MxUSD/MINIMA  (matches " + source + " ✓)";
         var msg = "MINIMA / " + t.name + " pool\n\n" + trim(minima) + " MINIMA  +  " + trim(usdt) + " " + t.name + "\n" + priceLine + "\n\nThe 0.5% swap fee goes to liquidity providers.";
         openConfirm("Create this pool?", msg, "Create", function () { doCreate(t, minima, usdt); });
     }
@@ -1362,7 +1362,7 @@ var App = (function () {
         });
     }
     function activityLabels() {
-        var labels = {}; labels[USDT_TOKENID.toLowerCase()] = "USDT";
+        var labels = {}; labels[USDT_TOKENID.toLowerCase()] = "MxUSD";
         POOLS.forEach(function (p) { if (p && p.tok) labels[p.tok.toLowerCase()] = PP.tokenLabel(p); }); return labels;
     }
     function transactionDate(ms) { return ms > 0 ? new Date(Number(ms)).toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC") : "Time unknown"; }
@@ -1513,12 +1513,12 @@ var App = (function () {
     function renderSwapMarket() {
         var host = el("swapMarketLine"); if (!host) return;
         // the MEXC feed is MINIMA/USDT, so only comparable when this pool's token IS USDT
-        var isUsdt = pairPools.length && String(pairLabel).toUpperCase() === "USDT";
+        var isUsdt = pairPools.length && isMarketFed(pairPools[0].tok);
         if (!isUsdt) { host.innerText = ""; host.style.display = "none"; return; }
         host.style.display = "";
         if (!marketFresh()) { host.innerText = "Market price unavailable (MEXC)"; return; }
         var mid = PP.dec(mktMid);
-        var line = "Market ≈ " + PP.fix(mid, 6) + " USDT/MINIMA (MEXC)";
+        var line = "Market ≈ " + PP.fix(mid, 6) + " MxUSD/MINIMA (MEXC)";
         var sm = PP.dec(0), st = PP.dec(0);
         pairPools.forEach(function (p) { sm = sm.plus(PP.dec(p.reserveM)); st = st.plus(PP.dec(p.reserveT)); });
         if (sm.gt(0)) {
@@ -1652,7 +1652,7 @@ var App = (function () {
         var f = PoolCalc.form({
             x0: seed && seed.reserveM ? PP.plain(seed.reserveM) : "100000",
             y0: seed && seed.reserveT ? PP.plain(seed.reserveT) : "500",
-            tok: seed ? PP.tokenLabel(seed) : "mxUSDT",
+            tok: seed ? PP.tokenLabel(seed) : "MxUSD",
             colors: { accent: cv("--accent", "#F7931A"), ink: cv("--heading", "#fff"), dim: cv("--dim", "#9A9AA8"), grid: cv("--border-light", "#2A2A38"), surface: cv("--surface2", "#1F1F2B"), font: cv("--sans", "sans-serif") }
         });
         var close = openModal("Pool calculator", f.el, function () { f.el.parentNode.classList.add("modal--wide"); f.render(); },
