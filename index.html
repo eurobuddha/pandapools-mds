@@ -142,7 +142,7 @@
 <script src="combined-backup.js"></script>
 <script src="full-backup.js"></script>
 <script>
-var PANDAPOOLS_VERSION = "0.6.56";
+var PANDAPOOLS_VERSION = "0.6.57";
 
 var App = (function () {
     var D = Decimal;
@@ -1257,7 +1257,7 @@ var App = (function () {
             }
             var iconHtml = '<span class="tok-wrap">' + iconInner + (validated ? '<span class="tok-badge" title="Web-validated">✓</span>' : '') + '</span>';
             html += '<div class="card' + (tid === "0x00" ? " card--accent" : "") + ' card--coins" data-tokenid="' + escAttr(tid) + '">' +
-                '<div class="card__title">' + iconHtml + esc(name.toUpperCase()) + '</div>' +
+                '<div class="card__title">' + iconHtml + esc(name === "MxUSD" ? name : name.toUpperCase()) + '</div>' +
                 kvRow("Sendable", PP.tidy(sendable), "green") +
                 '<div class="bal-breakdown">' + esc(walletBreakdown(b, confirmed, locked)) + '</div>' +
                 '</div>';
@@ -1361,6 +1361,9 @@ var App = (function () {
             renderSwapRecent();
         });
     }
+    // 0.6.57: a feed row stored before labelOf named the dollar token by its id says "USDT"/"mxUSDT"; since then no
+    // row can hold that bare name (any other token that reads as it is stored under its whole id), so it is MxUSD.
+    function feedLabel(l) { return /^(mx)?usdt$/i.test(String(l || "").trim()) ? "MxUSD" : String(l || ""); }
     function activityLabels() {
         var labels = {}; labels[USDT_TOKENID.toLowerCase()] = "MxUSD";
         POOLS.forEach(function (p) { if (p && p.tok) labels[p.tok.toLowerCase()] = PP.tokenLabel(p); }); return labels;
@@ -1437,7 +1440,7 @@ var App = (function () {
                 html += activityMore(snapshot.events.length);
                 if (observations.length) html += '<div class="view__sub">Previous local observations — inferred from scans, not verified transactions</div>';
                 observations.forEach(function (ev) {
-                    html += '<div class="row"><div class="row__mid"><div class="row__l1">' + esc(ev.kind + " observation · " + trim(ev.minimaAmt) + " MINIMA / " + trim8(ev.tokenAmt) + " " + ev.tokenLabel) + '</div><div class="row__l2">' + esc(PP.shorten(ev.pool) + " · Observed on this device " + transactionDate(ev.ts) + " · Transaction time unknown") + '</div></div></div>';
+                    html += '<div class="row"><div class="row__mid"><div class="row__l1">' + esc(ev.kind + " observation · " + trim(ev.minimaAmt) + " MINIMA / " + trim8(ev.tokenAmt) + " " + feedLabel(ev.tokenLabel)) + '</div><div class="row__l2">' + esc(PP.shorten(ev.pool) + " · Observed on this device " + transactionDate(ev.ts) + " · Transaction time unknown") + '</div></div></div>';
                 });
                 el("actList").innerHTML = html;
             });
@@ -1553,7 +1556,7 @@ var App = (function () {
     function rel(ms) { if (!ms) return ""; var d = Date.now() - ms; if (d < 60000) return "just now"; if (d < 3600000) return Math.floor(d / 60000) + "m ago"; if (d < 86400000) return Math.floor(d / 3600000) + "h ago"; return Math.floor(d / 86400000) + "d ago"; }
     function field(box, label, hint) {
         var wrap = document.createElement("label"); wrap.className = "field";
-        var l = document.createElement("span"); l.className = "field__label"; l.innerText = label; wrap.appendChild(l);
+        var l = document.createElement("span"); l.className = "field__label"; String(label).split(/(MxUSD)/).forEach(function (part) { if (part === "MxUSD") { var k = document.createElement("span"); k.className = "keepcase"; k.textContent = part; l.appendChild(k); } else if (part) l.appendChild(document.createTextNode(part)); }); wrap.appendChild(l);   // 0.6.57: an upper-cased label never turns MxUSD into MXUSD
         var i = document.createElement("input"); i.className = "field__input"; i.type = "number"; i.step = "any"; i.min = "0"; i.placeholder = hint; wrap.appendChild(i);
         box.appendChild(wrap); return i;
     }

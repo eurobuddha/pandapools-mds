@@ -64,6 +64,8 @@ var PP = (function () {
     /** Human-readable token name from whatever shape the node returns (string / {name:{ticker,name}}). */
     function tokenName(token, tid) {
         if (isMinima(tid)) return "Minima";
+        // the Minima dollar token's on-chain name/ticker is "USDT"; it is always shown as MxUSD, decided by its id
+        if (tid && String(tid).toLowerCase() === "0x7d39745fbd29049be29850b55a18bf550e4d442f930f86266e34193d89042a90") return "MxUSD";
         if (typeof token === "string") return token;
         if (token && typeof token === "object") {
             var name = token.name;

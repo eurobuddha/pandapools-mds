@@ -28,5 +28,5 @@ test('service.js names an unnamed token by its whole id, with no shortening help
   assert.ok(!/function short\s*\(/.test(src) && !/\bshort\(/.test(src), 'service.js still has a short() helper');
   const c = { MDS: { cmd() {}, sql() {}, log() {}, init() {} }, console }; vm.createContext(c);
   vm.runInContext(['runtime-guard.js', 'decimal.js', 'covenant.js', 'curve.js', 'reserve-recovery.js', 'input-claims.js', 'service.js'].map(f => fs.readFileSync(path.join(base, f), 'utf8')).join('\n'), c);
-  assert.equal(c.labelOf(undefined, ID), ID); assert.equal(c.labelOf({ name: {} }, ID), ID); assert.equal(c.labelOf({ name: { name: 'MxUSD' } }, ID), 'MxUSD');
+  const O = '0x' + 'AB'.repeat(32); assert.equal(c.labelOf(undefined, O), O); assert.equal(c.labelOf({ name: {} }, O), O); assert.equal(c.labelOf({ name: { name: 'MxUSD' } }, ID), 'MxUSD');   // 0.6.57: the MxUSD id is named MxUSD; an unnamed OTHER token by its whole id
 });
